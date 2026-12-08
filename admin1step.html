@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم ENGZNI</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:sans-serif;background:#f5f5f5;padding:15px;margin:0}
+h2{text-align:center}
+.card{background:white;padding:15px;margin:12px auto;border-radius:15px;max-width:450px;box-shadow:0 2px 8px #00000010}
+.code{font-size:28px;font-weight:bold;color:#6a00ff;letter-spacing:5px;background:#f3eaff;padding:12px;border-radius:10px;text-align:center;margin:12px 0}
+button{padding:13px;border:none;border-radius:10px;font-size:16px;margin:4px;cursor:pointer;width:100%}
+.wa{background:#25D366;color:white}
+.gen{background:#6a00ff;color:white}
+.gen:disabled{background:#999;color:#ddd;cursor:not-allowed}
+.del{background:#ff3b30;color:white}
+.addr{background:#fffbe6;padding:8px;border-radius:8px;margin:8px 0}
+</style>
+</head>
+<body>
+<h2>طلبات مستنية كود 🔑</h2>
+<div style="max-width:450px;margin:auto">
+<button onclick="loadOrders()" style="background:#111;color:white">تحديث 🔄</button>
+<div id="list"></div>
+</div>
+<script>
+const client = window.supabase.createClient("https://yaupfnfcbjoqnhksnwxv.supabase.co", "sb_publishable_yNpWtXO3MGvAcPyIDu3L9w_Y9gzBdN8");
+let generated = JSON.parse(localStorage.getItem('generated') || '[]');
+function getCode(notes){ const m=(notes||'').match(/CODE:\s*(\d{4})/); return m?m[1]:''; }
+function getAddress(notes){ const m=(notes||'').match(/ADDR:\s*(.*?)(?:\s*\|\s*CODE:|$)/); return m?m[1].trim():''; }
+
+async function loadOrders(){
+  const { data } = await client.from('orders').select('*').eq('status','waiting_code').order('id',{ascending:false});
+  const list = document.getElementById('list');
+  if(!data || data.length===0){ list.innerHTML="<p style='text-align:center'>مفيش طلبات ✅</p>"; return; }
+  list.innerHTML = data.map(o=>{
+    const code = getCode(o.notes);
+    const address = getAddress(o.notes);
+    const already = code!=='' || generated.includes(o.id);
+    const wa = `https://wa.me/2${o.phone}?text=${encodeURIComponent('كودك هو: '+code)}`;
+    return `<div class="card">
+      <b>${o.customer_name}</b> - ${o.phone}<br><small>طلب رقم #${o.id}</small>
+      <div class="addr">📍 ${address}</div>
+      ${already ? `<div class="code">${code || 'تم التوليد ✅'}</div>
+      <a href="${wa}" target="_blank"><button class="wa">ابعت واتساب 📲</button></a>
+      <button class="gen" disabled>تم توليد الكود ✅ - مينفعش تولد تاني</button>`
+      : `<div class="code">لسه متولدش ❌</div>
+      <button class="gen" onclick="generateCode(${o.id}, this)">ولد كود 🔑</button>`}
+      <button class="del" onclick="deleteOrder(${o.id})">حذف 🗑️</button>
+    </div>`;
+  }).join('');
+}
+
+async function generateCode(id, btn){
+  if(btn.disabled) return;
+  btn.disabled = true; btn.innerText = 'جاري التوليد...';
+  if(generated.includes(id)){ alert('اتولد قبل كده'); loadOrders(); return; }
+  const { data: check } = await client.from('orders').select('notes').eq('id', id).single();
+  if(getCode(check?.notes)){ generated.push(id); localStorage.setItem('generated', JSON.stringify(generated)); alert('الكود اتولد قبل كده: '+getCode(check.notes)); loadOrders(); return; }
+  const code = Math.floor(1000 + Math.random()*9000).toString();
+  const oldNotes = (check?.notes || '').trim();
+  const newNotes = oldNotes ? oldNotes + ' | CODE: ' + code : 'CODE: ' + code;
+  const { error } = await client.from('orders').update({ notes: newNotes }).eq('id', id);
+  if(error){ alert('خطأ: '+error.message); btn.disabled=false; btn.innerText='ولد كود 🔑'; return; }
+  generated.push(id); localStorage.setItem('generated', JSON.stringify(generated));
+  alert('الكود: '+code); loadOrders();
+}
+async function deleteOrder(id){ if(!confirm('تحذف؟')) return; await client.from('orders').delete().eq('id', id); loadOrders(); }
+loadOrders();
+</script>
+</body>
+</html>
+~/cds $
+
+
+
+
+
+
+html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENGZNI</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:sans-serif;background:#f5f5f5;padding:15px;text-align:center}
+.card{background:white;padding:15px;margin:10px auto;border-radius:15px;max-width:400px}
+button{padding:12px 22px;background:#6a00ff;color:white;border:none;border-radius:10px;font-size:16px}
+</style>
+</head>
+<body>
+<h1>🔥 ENGZNI</h1>
+<p>اختار اشتراكك</p>
+<div id="products">جاري تحميل المنتجات...</div>
+<script>
+const SUPABASE_URL = "https://yaupfnfcbjoqnhksnwxv.supabase.co";
+const SUPABASE_KEY = "sb_publishable_yNpWtXO3MGvAcPyIDu3L9w_Y9gzBdN8";
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+async function load(){
+  const { data } = await client.from('products').select('*').order('id');
+  let html = "";
+  data.forEach(p => {
+    html += `<div class="card"><h3>${p.name}</h3><p>${p.price} جنيه - ${p.duration}</p><button onclick="go(${p.id},'${p.name}',${p.price},'${p.duration}')">اشترك</button></div>`;
+  });
+  document.getElementById('products').innerHTML = html;
+}
+function go(id, name, price, duration){
+  window.location.href = `checkout.html?id=${id}&name=${encodeURIComponent(name)}&price=${price}&duration=${encodeURIComponent(duration || '')}`;
+}
+load();
+</script>
